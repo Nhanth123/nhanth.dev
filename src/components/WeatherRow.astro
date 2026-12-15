@@ -1,0 +1,203 @@
+<div class="weather-widget" aria-live="polite" aria-label="Local weather">
+  <span id="weather-badge" class="weather-badge" title="Current weather">📍</span>
+  <select
+    id="weather-city"
+    class="weather-select"
+    aria-label="Location for weather"
+  >
+    <option value="auto">Detecting location…</option>
+    <option value="10.8231,106.6297">Ho Chi Minh City</option>
+    <option value="21.0285,105.8542">Hanoi</option>
+    <option value="16.0544,108.2022">Da Nang</option>
+    <option value="20.8449,106.6881">Hai Phong</option>
+    <option value="10.0452,105.7469">Can Tho</option>
+    <option value="12.2388,109.1967">Nha Trang</option>
+    <option value="11.9404,108.4583">Da Lat</option>
+    <option value="16.4637,107.5909">Hue</option>
+    <option value="10.4114,107.1362">Vung Tau</option>
+    <option value="10.2899,103.9840">Phu Quoc</option>
+  </select>
+</div>
+
+<script>
+  const WMO_LABELS: Record<number, { label: string; icon: string }> = {
+    0: { label: 'Clear sky', icon: '☀️' },
+    1: { label: 'Mainly clear', icon: '🌤️' },
+    2: { label: 'Partly cloudy', icon: '⛅' },
+    3: { label: 'Overcast', icon: '☁️' },
+    45: { label: 'Fog', icon: '🌫️' },
+    48: { label: 'Rime fog', icon: '🌫️' },
+    51: { label: 'Light drizzle', icon: '🌦️' },
+    53: { label: 'Drizzle', icon: '🌦️' },
+    55: { label: 'Dense drizzle', icon: '🌧️' },
+    61: { label: 'Slight rain', icon: '🌧️' },
+    63: { label: 'Rain', icon: '🌧️' },
+    65: { label: 'Heavy rain', icon: '🌧️' },
+    71: { label: 'Slight snow', icon: '❄️' },
+    73: { label: 'Snow', icon: '❄️' },
+    75: { label: 'Heavy snow', icon: '❄️' },
+    80: { label: 'Rain showers', icon: '🌦️' },
+    95: { label: 'Thunderstorm', icon: '⛈️' },
+  };
+
+  const STORAGE_KEY = 'weather_city_coords';
+
+  function initWeatherWidget() {
+    const badgeEl = document.getElementById('weather-badge');
+    const selectEl = document.getElementById('weather-city') as HTMLSelectElement | null;
+    if (!badgeEl || !selectEl) return;
+
+    const autoOption = selectEl.querySelector('option[value="auto"]') as HTMLOptionElement | null;
+
+    const fetchWeather = async (lat: number, lon: number) => {
+      const weatherUrl = new URL('https://api.open-meteo.com/v1/forecast');
+      weatherUrl.searchParams.set('latitude', lat.toFixed(4));
+      weatherUrl.searchParams.set('longitude', lon.toFixed(4));
+      weatherUrl.searchParams.set('current', 'temperature_2m,weather_code,wind_speed_10m');
+
+      const res = await fetch(weatherUrl);
+      if (!res.ok) throw new Error('Weather request failed');
+      const data = await res.json();
+      const current = data.current;
+
+      const wmo = WMO_LABELS[current.weather_code] ?? {
+        label: 'Current conditions',
+        icon: '🌡️',
+      };
+      const temp = Math.round(current.temperature_2m);
+      const wind = Math.round(current.wind_speed_10m);
+
+      badgeEl.textContent = `${wmo.icon} ${temp}°C`;
+      badgeEl.title = `${wmo.label} · Wind ${wind} km/h`;
+    };
+
+    const loadByCoords = async (lat: number, lon: number, labelPrefix?: string) => {
+      badgeEl.textContent = '⏳';
+      try {
+        await fetchWeather(lat, lon);
+        if (labelPrefix && autoOption) {
+          autoOption.textContent = labelPrefix;
+        }
+      } catch {
+        badgeEl.textContent = '⚠️';
+        badgeEl.title = 'Unable to fetch weather right now';
+      }
+    };
+
+    const detectLocation = () => {
+      if (!('geolocation' in navigator)) {
+        if (autoOption) autoOption.textContent = 'Choose Vietnam city…';
+        badgeEl.textContent = '📍';
+        badgeEl.title = 'Geolocation unsupported — choose a city in Vietnam';
+        return;
+      }
+
+      if (autoOption) autoOption.textContent = 'Detecting location…';
+      badgeEl.textContent = '📍';
+
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          const { latitude, longitude } = coords;
+          let place = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+
+          try {
+            const geoUrl = new URL('https://api.bigdatacloud.net/data/reverse-geocode-client');
+            geoUrl.searchParams.set('latitude', latitude.toFixed(4));
+            geoUrl.searchParams.set('longitude', longitude.toFixed(4));
+            geoUrl.searchParams.set('localityLanguage', 'en');
+            const geoRes = await fetch(geoUrl);
+            if (geoRes.ok) {
+              const geoData = await geoRes.json();
+              place = geoData.city || geoData.locality || geoData.principalSubdivision || place;
+            }
+          } catch {
+            // Keep coordinate fallback if reverse geocoding fails
+          }
+
+          await loadByCoords(latitude, longitude, `📍 ${place}`);
+        },
+        () => {
+          // Permission denied or unavailable -> let user choose a city in Vietnam
+          if (autoOption) autoOption.textContent = 'Choose Vietnam city…';
+          selectEl.value = 'auto';
+          badgeEl.textContent = '🇻🇳';
+          badgeEl.title = 'Location blocked — choose a city in Vietnam';
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+      );
+    };
+
+    if (selectEl.dataset.bound !== 'true') {
+      selectEl.dataset.bound = 'true';
+      selectEl.addEventListener('change', () => {
+        const val = selectEl.value;
+        if (val === 'auto') {
+          localStorage.removeItem(STORAGE_KEY);
+          detectLocation();
+          return;
+        }
+        const [latStr, lonStr] = val.split(',');
+        const lat = Number(latStr);
+        const lon = Number(lonStr);
+        if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+          localStorage.setItem(STORAGE_KEY, val);
+          loadByCoords(lat, lon);
+        }
+      });
+    }
+
+    const savedCoords = localStorage.getItem(STORAGE_KEY);
+    if (savedCoords && selectEl.querySelector(`option[value="${savedCoords}"]`)) {
+      selectEl.value = savedCoords;
+      if (autoOption) autoOption.textContent = '📍 Use my location';
+      const [latStr, lonStr] = savedCoords.split(',');
+      loadByCoords(Number(latStr), Number(lonStr));
+    } else {
+      detectLocation();
+    }
+  }
+
+  initWeatherWidget();
+  document.addEventListener('astro:after-swap', initWeatherWidget);
+</script>
+
+<style>
+  .weather-widget {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 9999px;
+    background: var(--surface-card);
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  .weather-badge {
+    font-weight: 700;
+    color: rgb(var(--black));
+    white-space: nowrap;
+  }
+
+  .weather-select {
+    background: transparent;
+    color: rgb(var(--black));
+    border: none;
+    font: inherit;
+    font-size: 0.82rem;
+    max-width: 155px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .weather-select option {
+    background: var(--surface-bg);
+    color: rgb(var(--black));
+  }
+
+  .weather-widget:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+</style>

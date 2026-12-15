@@ -20,6 +20,18 @@ const { title, description, image = '/blog-placeholder-1.jpg' } = Astro.props;
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <meta name="generator" content={Astro.generator} />
 
+<!-- Theme initialization (runs before paint to prevent FOUC) -->
+<script is:inline>
+	(() => {
+		const stored = localStorage.getItem('theme');
+		const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+		const theme =
+			stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
+		document.documentElement.dataset.theme = theme;
+		document.documentElement.classList.toggle('dark', theme === 'dark');
+	})();
+</script>
+
 <!-- Font preloads -->
 <link rel="preload" href="/fonts/atkinson-regular.woff" as="font" type="font/woff" crossorigin />
 <link rel="preload" href="/fonts/atkinson-bold.woff" as="font" type="font/woff" crossorigin />
