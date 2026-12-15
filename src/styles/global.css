@@ -10,7 +10,7 @@ html[data-theme='light'] {
 	--accent-dark: #000d8a;
 	--beige-0: #f5efe3;
 	--black: 15, 18, 25;
-	--gray: 96, 115, 159;
+	--gray: 74, 90, 128;
 	--gray-light: 229, 233, 240;
 	--gray-dark: 34, 41, 57;
 	--gray-gradient: rgba(var(--gray-light), 50%), #fff;

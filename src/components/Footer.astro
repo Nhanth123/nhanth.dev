@@ -82,8 +82,11 @@ const currentYear = new Date().getFullYear();
     z-index: 1;
     margin-top: auto;
     border-top: 1px solid var(--surface-border);
+    background: var(--header-bg);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
     color: rgb(var(--gray));
-    transition: border-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
 
   .footer-inner {

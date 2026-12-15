@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const pages = [
   '../dist/index.html',
@@ -28,4 +28,12 @@ test('built pages all render #theme-bg with beach sun beams, waves, and night sk
     assert.match(html, /class="[^"]*beach-waves[^"]*"/, `${rel} missing beach waves`);
     assert.match(html, /id="night-sky-canvas"/, `${rel} missing night sky canvas`);
   }
+});
+
+test('compiled CSS preserves standard backdrop-filter alongside any webkit prefix', () => {
+  const astroDir = new URL('../dist/_astro/', import.meta.url);
+  const cssFiles = readdirSync(astroDir).filter((f) => f.endsWith('.css'));
+  assert.ok(cssFiles.length > 0, 'compiled CSS files must exist in dist/_astro');
+  const allCss = cssFiles.map((f) => readFileSync(new URL(f, astroDir), 'utf8')).join('\n');
+  assert.match(allCss, /(?<![a-z-])backdrop-filter:\s*blur\(/, 'compiled CSS must contain standard backdrop-filter');
 });

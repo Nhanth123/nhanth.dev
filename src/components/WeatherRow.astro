@@ -529,7 +529,9 @@ const CITIES = [
   }
 
   :global(html[data-theme='dark']) .weather-menu {
-    background: var(--surface-card);
+    background: rgba(14, 18, 30, 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     box-shadow:
       0 6px 18px rgba(0, 0, 0, 0.55),
       0 18px 40px rgba(0, 0, 0, 0.7);
