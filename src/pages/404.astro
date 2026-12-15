@@ -2,9 +2,13 @@
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import BaseHead from "../components/BaseHead.astro";
-const { title, description, pubDate, updatedDate, heroImage } = Astro.props;
+import { SITE_TITLE } from "../consts";
+
+const title = `404 - ${SITE_TITLE}`;
+const description = "Page not found";
 ---
 
+<!doctype html>
 <html lang="en">
   <head>
     <BaseHead title={title} description={description} />
