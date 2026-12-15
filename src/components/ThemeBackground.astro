@@ -1,0 +1,390 @@
+<div id="theme-bg" class="theme-bg" aria-hidden="true">
+  <!-- White (light) theme: Sunny beach with sun beams over --beige-0 -->
+  <div class="bg-layer bg-beach">
+    <div class="beach-atmosphere"></div>
+    <div class="beach-sun">
+      <div class="beach-sun-halo"></div>
+      <div class="beach-sun-core"></div>
+    </div>
+    <div class="beach-sunbeams">
+      <span class="sunbeam sunbeam-1"></span>
+      <span class="sunbeam sunbeam-2"></span>
+      <span class="sunbeam sunbeam-3"></span>
+      <span class="sunbeam sunbeam-4"></span>
+      <span class="sunbeam sunbeam-5"></span>
+    </div>
+    <div class="beach-waves">
+      <svg
+        class="wave-layer wave-back"
+        viewBox="0 0 1440 180"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M0,96 C180,52 360,136 540,96 C720,56 900,132 1080,94 C1260,56 1350,112 1440,88 L1440,180 L0,180 Z"
+          fill="rgba(56, 189, 248, 0.16)"
+        />
+      </svg>
+      <svg
+        class="wave-layer wave-mid"
+        viewBox="0 0 1440 160"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M0,94 C200,132 380,54 580,92 C780,130 960,58 1160,94 C1300,118 1380,82 1440,94 L1440,160 L0,160 Z"
+          fill="rgba(45, 212, 191, 0.17)"
+        />
+      </svg>
+      <svg
+        class="wave-layer wave-front"
+        viewBox="0 0 1440 130"
+        preserveAspectRatio="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <path
+          d="M0,82 C190,54 390,108 610,78 C830,48 1040,106 1250,78 C1345,66 1400,76 1440,84 L1440,130 L0,130 Z"
+          fill="rgba(222, 200, 165, 0.34)"
+        />
+        <path
+          d="M0,82 C190,54 390,108 610,78 C830,48 1040,106 1250,78 C1345,66 1400,76 1440,84"
+          fill="none"
+          stroke="rgba(255, 255, 255, 0.65)"
+          stroke-width="2.5"
+        />
+      </svg>
+    </div>
+  </div>
+
+  <!-- Black (dark) theme: Starry night sky with flying meteorites -->
+  <div class="bg-layer bg-night">
+    <canvas id="night-sky-canvas" class="night-canvas"></canvas>
+  </div>
+</div>
+
+<script>
+  import { createNightSkyController } from '../lib/night-sky';
+
+  let cleanupThemeBackground: (() => void) | null = null;
+
+  function initThemeBackground() {
+    if (cleanupThemeBackground) {
+      cleanupThemeBackground();
+      cleanupThemeBackground = null;
+    }
+
+    const canvas = document.getElementById('night-sky-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const abortController = new AbortController();
+    const { signal } = abortController;
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    let cssWidth = 0;
+    let cssHeight = 0;
+
+    const measureAndSizeCanvas = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cssWidth = Math.max(0, window.innerWidth);
+      cssHeight = Math.max(0, window.innerHeight);
+      canvas.width = Math.round(cssWidth * dpr);
+      canvas.height = Math.round(cssHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { width: cssWidth, height: cssHeight };
+    };
+
+    measureAndSizeCanvas();
+
+    const controller = createNightSkyController({
+      getTheme: () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'),
+      isDocumentHidden: () => document.hidden,
+      prefersReducedMotion: () => motionQuery.matches,
+      getSize: () => ({ width: cssWidth, height: cssHeight }),
+      getContext: () => ctx,
+    });
+
+    const handleResize = () => {
+      const { width, height } = measureAndSizeCanvas();
+      controller.resize(width, height);
+    };
+
+    const handleSync = () => {
+      controller.sync();
+    };
+
+    const themeObserver = new MutationObserver(handleSync);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    window.addEventListener('resize', handleResize, { passive: true, signal });
+    document.addEventListener('visibilitychange', handleSync, { signal });
+    motionQuery.addEventListener('change', handleSync, { signal });
+
+    controller.sync();
+
+    cleanupThemeBackground = () => {
+      abortController.abort();
+      themeObserver.disconnect();
+      controller.destroy();
+    };
+  }
+
+  initThemeBackground();
+  document.addEventListener('astro:after-swap', initThemeBackground);
+</script>
+
+<style>
+  .theme-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .bg-layer {
+    position: absolute;
+    inset: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  /* ---- White / Beach Scene ---- */
+  .bg-beach {
+    opacity: 1;
+    background-color: var(--beige-0, #f5efe3);
+  }
+
+  :global(html[data-theme='dark']) .bg-beach {
+    opacity: 0;
+  }
+
+  .beach-atmosphere {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 90% 6%, rgba(255, 232, 163, 0.72) 0%, rgba(254, 243, 199, 0.34) 26%, transparent 60%),
+      radial-gradient(ellipse at 14% 10%, rgba(186, 230, 253, 0.28) 0%, transparent 52%),
+      linear-gradient(180deg, rgba(255, 251, 238, 0.42) 0%, transparent 48%, rgba(236, 224, 200, 0.42) 100%);
+  }
+
+  .beach-sun {
+    position: absolute;
+    top: -64px;
+    right: -36px;
+    width: 220px;
+    height: 220px;
+    animation: sun-pulse 9s ease-in-out infinite;
+  }
+
+  .beach-sun-halo {
+    position: absolute;
+    inset: -38%;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle,
+      rgba(253, 224, 71, 0.4) 0%,
+      rgba(251, 191, 36, 0.18) 42%,
+      transparent 72%
+    );
+    filter: blur(10px);
+  }
+
+  .beach-sun-core {
+    position: absolute;
+    inset: 22%;
+    border-radius: 9999px;
+    background: radial-gradient(
+      circle at 42% 42%,
+      #fffef5 0%,
+      #fef08a 52%,
+      rgba(251, 191, 36, 0.78) 100%
+    );
+    box-shadow: 0 0 48px rgba(251, 191, 36, 0.45);
+  }
+
+  .beach-sunbeams {
+    position: absolute;
+    top: -20px;
+    right: 20px;
+    width: 0;
+    height: 0;
+  }
+
+  .sunbeam {
+    position: absolute;
+    top: 0;
+    right: 0;
+    transform-origin: top right;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 245, 205, 0.48) 0%,
+      rgba(254, 240, 178, 0.22) 48%,
+      rgba(254, 240, 178, 0) 100%
+    );
+    filter: blur(14px);
+    clip-path: polygon(35% 0%, 65% 0%, 100% 100%, 0% 100%);
+    will-change: opacity, transform;
+  }
+
+  .sunbeam-1 {
+    width: 190px;
+    height: 82vh;
+    transform: rotate(22deg);
+    animation: beam-shimmer-a 11s ease-in-out infinite;
+  }
+
+  .sunbeam-2 {
+    width: 150px;
+    height: 90vh;
+    transform: rotate(36deg);
+    animation: beam-shimmer-b 13s ease-in-out infinite 1.4s;
+  }
+
+  .sunbeam-3 {
+    width: 220px;
+    height: 88vh;
+    transform: rotate(50deg);
+    animation: beam-shimmer-a 15s ease-in-out infinite 0.8s;
+  }
+
+  .sunbeam-4 {
+    width: 140px;
+    height: 76vh;
+    transform: rotate(64deg);
+    animation: beam-shimmer-b 12s ease-in-out infinite 2.6s;
+  }
+
+  .sunbeam-5 {
+    width: 170px;
+    height: 68vh;
+    transform: rotate(76deg);
+    animation: beam-shimmer-a 14s ease-in-out infinite 3.5s;
+  }
+
+  .beach-waves {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: clamp(90px, 16vh, 170px);
+    overflow: hidden;
+  }
+
+  .wave-layer {
+    position: absolute;
+    bottom: 0;
+    left: -12%;
+    width: 124%;
+    height: 100%;
+    will-change: transform;
+  }
+
+  .wave-back {
+    animation: wave-drift 18s ease-in-out infinite alternate;
+  }
+
+  .wave-mid {
+    height: 88%;
+    animation: wave-drift-reverse 14s ease-in-out infinite alternate;
+  }
+
+  .wave-front {
+    height: 72%;
+    animation: wave-drift 11s ease-in-out infinite alternate;
+  }
+
+  @keyframes sun-pulse {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.94;
+    }
+    50% {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+  }
+
+  @keyframes beam-shimmer-a {
+    0%,
+    100% {
+      opacity: 0.42;
+    }
+    50% {
+      opacity: 0.78;
+    }
+  }
+
+  @keyframes beam-shimmer-b {
+    0%,
+    100% {
+      opacity: 0.28;
+    }
+    50% {
+      opacity: 0.66;
+    }
+  }
+
+  @keyframes wave-drift {
+    0% {
+      transform: translate3d(-2.5%, 0, 0);
+    }
+    100% {
+      transform: translate3d(2.5%, 4px, 0);
+    }
+  }
+
+  @keyframes wave-drift-reverse {
+    0% {
+      transform: translate3d(2.5%, 2px, 0);
+    }
+    100% {
+      transform: translate3d(-2.5%, -3px, 0);
+    }
+  }
+
+  /* ---- Black / Night Sky Scene ---- */
+  .bg-night {
+    opacity: 0;
+    background:
+      radial-gradient(ellipse at 72% 16%, rgba(30, 58, 138, 0.24) 0%, transparent 52%),
+      radial-gradient(ellipse at 20% 78%, rgba(49, 46, 129, 0.16) 0%, transparent 48%),
+      linear-gradient(180deg, #060b1a 0%, #040712 58%, #020308 100%);
+  }
+
+  :global(html[data-theme='dark']) .bg-night {
+    opacity: 1;
+  }
+
+  .night-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (max-width: 640px) {
+    .beach-sun {
+      top: -54px;
+      right: -46px;
+      width: 170px;
+      height: 170px;
+    }
+
+    .sunbeam {
+      height: 65vh;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .beach-sun,
+    .sunbeam,
+    .wave-layer {
+      animation: none;
+    }
+  }
+</style>
