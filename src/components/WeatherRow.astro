@@ -1,22 +1,142 @@
-<div class="weather-widget" aria-live="polite" aria-label="Local weather">
-  <span id="weather-badge" class="weather-badge" title="Current weather">📍</span>
-  <select
-    id="weather-city"
-    class="weather-select"
-    aria-label="Location for weather"
+---
+const CITIES = [
+  { name: 'Ho Chi Minh City', coords: '10.8231,106.6297' },
+  { name: 'Hanoi', coords: '21.0285,105.8542' },
+  { name: 'Da Nang', coords: '16.0544,108.2022' },
+  { name: 'Hai Phong', coords: '20.8449,106.6881' },
+  { name: 'Can Tho', coords: '10.0452,105.7469' },
+  { name: 'Nha Trang', coords: '12.2388,109.1967' },
+  { name: 'Da Lat', coords: '11.9404,108.4583' },
+  { name: 'Hue', coords: '16.4637,107.5909' },
+  { name: 'Vung Tau', coords: '10.4114,107.1362' },
+  { name: 'Phu Quoc', coords: '10.2899,103.9840' },
+];
+---
+
+<div id="weather-widget" class="weather-widget">
+  <button
+    id="weather-trigger"
+    type="button"
+    class="weather-trigger"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    aria-controls="weather-menu"
+    aria-label="Local weather and city selector"
   >
-    <option value="auto">Detecting location…</option>
-    <option value="10.8231,106.6297">Ho Chi Minh City</option>
-    <option value="21.0285,105.8542">Hanoi</option>
-    <option value="16.0544,108.2022">Da Nang</option>
-    <option value="20.8449,106.6881">Hai Phong</option>
-    <option value="10.0452,105.7469">Can Tho</option>
-    <option value="12.2388,109.1967">Nha Trang</option>
-    <option value="11.9404,108.4583">Da Lat</option>
-    <option value="16.4637,107.5909">Hue</option>
-    <option value="10.4114,107.1362">Vung Tau</option>
-    <option value="10.2899,103.9840">Phu Quoc</option>
-  </select>
+    <span id="weather-badge" class="weather-badge" aria-live="polite">📍</span>
+    <span class="weather-divider" aria-hidden="true"></span>
+    <span id="weather-label" class="weather-label">Detecting…</span>
+    <svg
+      class="weather-chevron"
+      xmlns="http://www.w3.org/2000/svg"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+  </button>
+
+  <div
+    id="weather-menu"
+    class="weather-menu"
+    role="listbox"
+    aria-label="Choose location for weather"
+    aria-hidden="true"
+  >
+    <div id="weather-summary" class="weather-summary" hidden>
+      <span id="weather-summary-icon" class="weather-summary-icon" aria-hidden="true"></span>
+      <div class="weather-summary-text">
+        <span id="weather-summary-condition" class="weather-summary-condition"></span>
+        <span id="weather-summary-meta" class="weather-summary-meta"></span>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      role="option"
+      tabindex="-1"
+      class="weather-option weather-option--auto"
+      data-value="auto"
+      aria-selected="true"
+    >
+      <span class="weather-option-main">
+        <svg
+          class="weather-option-icon"
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+        </svg>
+        <span id="weather-auto-text" class="weather-option-text">Use my location</span>
+      </span>
+      <svg
+        class="weather-check"
+        xmlns="http://www.w3.org/2000/svg"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 6 9 17l-5-5"></path>
+      </svg>
+    </button>
+
+    <div class="weather-group-label" role="presentation">Vietnam Cities</div>
+
+    <div class="weather-options-list">
+      {
+        CITIES.map((city) => (
+          <button
+            type="button"
+            role="option"
+            tabindex="-1"
+            class="weather-option"
+            data-value={city.coords}
+            data-name={city.name}
+            aria-selected="false"
+          >
+            <span class="weather-option-text">{city.name}</span>
+            <svg
+              class="weather-check"
+              xmlns="http://www.w3.org/2000/svg"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+          </button>
+        ))
+      }
+    </div>
+  </div>
 </div>
 
 <script>
@@ -41,15 +161,62 @@
   };
 
   const STORAGE_KEY = 'weather_city_coords';
+  let activeAbortController: AbortController | null = null;
 
   function initWeatherWidget() {
+    const widget = document.getElementById('weather-widget');
+    const trigger = document.getElementById('weather-trigger') as HTMLButtonElement | null;
+    const menu = document.getElementById('weather-menu');
     const badgeEl = document.getElementById('weather-badge');
-    const selectEl = document.getElementById('weather-city') as HTMLSelectElement | null;
-    if (!badgeEl || !selectEl) return;
+    const labelEl = document.getElementById('weather-label');
+    const autoTextEl = document.getElementById('weather-auto-text');
+    const summaryEl = document.getElementById('weather-summary');
+    const summaryIconEl = document.getElementById('weather-summary-icon');
+    const summaryConditionEl = document.getElementById('weather-summary-condition');
+    const summaryMetaEl = document.getElementById('weather-summary-meta');
 
-    const autoOption = selectEl.querySelector('option[value="auto"]') as HTMLOptionElement | null;
+    if (!widget || !trigger || !menu || !badgeEl || !labelEl) return;
 
-    const fetchWeather = async (lat: number, lon: number) => {
+    const options = Array.from(
+      menu.querySelectorAll<HTMLButtonElement>('[role="option"]')
+    );
+
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+    activeAbortController = new AbortController();
+    const { signal } = activeAbortController;
+
+    let activeRequestId = 0;
+
+    const setOpen = (open: boolean) => {
+      widget.classList.toggle('is-open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+      menu.setAttribute('aria-hidden', String(!open));
+    };
+
+    const isOpen = () => widget.classList.contains('is-open');
+
+    const setSelectedOption = (value: string) => {
+      options.forEach((opt) => {
+        const selected = opt.dataset.value === value;
+        opt.setAttribute('aria-selected', String(selected));
+      });
+    };
+
+    const setSummary = (icon: string, condition: string, meta: string) => {
+      if (!summaryEl || !summaryIconEl || !summaryConditionEl || !summaryMetaEl) return;
+      summaryIconEl.textContent = icon;
+      summaryConditionEl.textContent = condition;
+      summaryMetaEl.textContent = meta;
+      summaryEl.hidden = false;
+    };
+
+    const clearSummary = () => {
+      if (summaryEl) summaryEl.hidden = true;
+    };
+
+    const fetchWeather = async (lat: number, lon: number, reqId: number) => {
       const weatherUrl = new URL('https://api.open-meteo.com/v1/forecast');
       weatherUrl.searchParams.set('latitude', lat.toFixed(4));
       weatherUrl.searchParams.set('longitude', lon.toFixed(4));
@@ -58,8 +225,9 @@
       const res = await fetch(weatherUrl);
       if (!res.ok) throw new Error('Weather request failed');
       const data = await res.json();
-      const current = data.current;
+      if (reqId !== activeRequestId) return;
 
+      const current = data.current;
       const wmo = WMO_LABELS[current.weather_code] ?? {
         label: 'Current conditions',
         icon: '🌡️',
@@ -68,35 +236,44 @@
       const wind = Math.round(current.wind_speed_10m);
 
       badgeEl.textContent = `${wmo.icon} ${temp}°C`;
-      badgeEl.title = `${wmo.label} · Wind ${wind} km/h`;
+      trigger.title = `${wmo.label} · Wind ${wind} km/h`;
+      setSummary(wmo.icon, `${temp}°C · ${wmo.label}`, `Wind ${wind} km/h`);
     };
 
-    const loadByCoords = async (lat: number, lon: number, labelPrefix?: string) => {
+    const loadByCoords = async (lat: number, lon: number, displayName: string) => {
+      const reqId = ++activeRequestId;
       badgeEl.textContent = '⏳';
+      labelEl.textContent = displayName;
       try {
-        await fetchWeather(lat, lon);
-        if (labelPrefix && autoOption) {
-          autoOption.textContent = labelPrefix;
-        }
+        await fetchWeather(lat, lon, reqId);
       } catch {
+        if (reqId !== activeRequestId) return;
         badgeEl.textContent = '⚠️';
-        badgeEl.title = 'Unable to fetch weather right now';
+        trigger.title = 'Unable to fetch weather right now';
+        clearSummary();
       }
     };
 
     const detectLocation = () => {
+      setSelectedOption('auto');
+      if (autoTextEl) autoTextEl.textContent = 'Use my location';
+
       if (!('geolocation' in navigator)) {
-        if (autoOption) autoOption.textContent = 'Choose Vietnam city…';
-        badgeEl.textContent = '📍';
-        badgeEl.title = 'Geolocation unsupported — choose a city in Vietnam';
+        badgeEl.textContent = '🇻🇳';
+        labelEl.textContent = 'Choose city';
+        trigger.title = 'Geolocation unsupported — choose a city in Vietnam';
+        clearSummary();
         return;
       }
 
-      if (autoOption) autoOption.textContent = 'Detecting location…';
+      const reqId = ++activeRequestId;
       badgeEl.textContent = '📍';
+      labelEl.textContent = 'Detecting…';
+      clearSummary();
 
       navigator.geolocation.getCurrentPosition(
         async ({ coords }) => {
+          if (reqId !== activeRequestId) return;
           const { latitude, longitude } = coords;
           let place = `${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
 
@@ -114,44 +291,138 @@
             // Keep coordinate fallback if reverse geocoding fails
           }
 
-          await loadByCoords(latitude, longitude, `📍 ${place}`);
+          if (reqId !== activeRequestId) return;
+          if (autoTextEl) autoTextEl.textContent = `My location (${place})`;
+          await loadByCoords(latitude, longitude, place);
         },
         () => {
-          // Permission denied or unavailable -> let user choose a city in Vietnam
-          if (autoOption) autoOption.textContent = 'Choose Vietnam city…';
-          selectEl.value = 'auto';
+          if (reqId !== activeRequestId) return;
           badgeEl.textContent = '🇻🇳';
-          badgeEl.title = 'Location blocked — choose a city in Vietnam';
+          labelEl.textContent = 'Choose city';
+          trigger.title = 'Location blocked — choose a city in Vietnam';
+          clearSummary();
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
       );
     };
 
-    if (selectEl.dataset.bound !== 'true') {
-      selectEl.dataset.bound = 'true';
-      selectEl.addEventListener('change', () => {
-        const val = selectEl.value;
-        if (val === 'auto') {
-          localStorage.removeItem(STORAGE_KEY);
-          detectLocation();
-          return;
+    const selectValue = (val: string) => {
+      setOpen(false);
+      trigger.focus();
+
+      if (val === 'auto') {
+        localStorage.removeItem(STORAGE_KEY);
+        detectLocation();
+        return;
+      }
+
+      const matched = options.find((opt) => opt.dataset.value === val);
+      const [latStr, lonStr] = val.split(',');
+      const lat = Number(latStr);
+      const lon = Number(lonStr);
+      if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
+        localStorage.setItem(STORAGE_KEY, val);
+        setSelectedOption(val);
+        if (autoTextEl) autoTextEl.textContent = 'Use my location';
+        loadByCoords(lat, lon, matched?.dataset.name ?? 'Selected city');
+      }
+    };
+
+    trigger.addEventListener(
+      'click',
+      () => {
+        const next = !isOpen();
+        setOpen(next);
+        if (next) {
+          const selected =
+            options.find((opt) => opt.getAttribute('aria-selected') === 'true') ?? options[0];
+          selected?.focus();
         }
-        const [latStr, lonStr] = val.split(',');
-        const lat = Number(latStr);
-        const lon = Number(lonStr);
-        if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-          localStorage.setItem(STORAGE_KEY, val);
-          loadByCoords(lat, lon);
+      },
+      { signal }
+    );
+
+    trigger.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          setOpen(true);
+          const selected =
+            options.find((opt) => opt.getAttribute('aria-selected') === 'true') ?? options[0];
+          selected?.focus();
         }
-      });
-    }
+      },
+      { signal }
+    );
+
+    options.forEach((opt, idx) => {
+      opt.addEventListener(
+        'click',
+        () => {
+          const val = opt.dataset.value;
+          if (val) selectValue(val);
+        },
+        { signal }
+      );
+
+      opt.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            options[(idx + 1) % options.length]?.focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            options[(idx - 1 + options.length) % options.length]?.focus();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            options[0]?.focus();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            options[options.length - 1]?.focus();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            setOpen(false);
+            trigger.focus();
+          } else if (e.key === 'Tab') {
+            setOpen(false);
+          }
+        },
+        { signal }
+      );
+    });
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (isOpen() && !widget.contains(e.target as Node)) {
+          setOpen(false);
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && isOpen()) {
+          setOpen(false);
+          trigger.focus();
+        }
+      },
+      { signal }
+    );
 
     const savedCoords = localStorage.getItem(STORAGE_KEY);
-    if (savedCoords && selectEl.querySelector(`option[value="${savedCoords}"]`)) {
-      selectEl.value = savedCoords;
-      if (autoOption) autoOption.textContent = '📍 Use my location';
+    const savedOption = savedCoords
+      ? options.find((opt) => opt.dataset.value === savedCoords)
+      : undefined;
+
+    if (savedCoords && savedOption) {
+      setSelectedOption(savedCoords);
       const [latStr, lonStr] = savedCoords.split(',');
-      loadByCoords(Number(latStr), Number(lonStr));
+      loadByCoords(Number(latStr), Number(lonStr), savedOption.dataset.name ?? 'Vietnam');
     } else {
       detectLocation();
     }
@@ -163,15 +434,42 @@
 
 <style>
   .weather-widget {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.25rem 0.55rem;
+  }
+
+  .weather-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem;
     border: 1px solid var(--surface-border);
     border-radius: 9999px;
     background: var(--surface-card);
-    font-size: 0.82rem;
-    line-height: 1.2;
+    color: rgb(var(--black));
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .weather-trigger:hover {
+    border-color: rgb(var(--gray));
+  }
+
+  .weather-trigger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .weather-widget.is-open .weather-trigger {
+    border-color: rgb(var(--gray));
   }
 
   .weather-badge {
@@ -180,24 +478,210 @@
     white-space: nowrap;
   }
 
-  .weather-select {
-    background: transparent;
-    color: rgb(var(--black));
-    border: none;
-    font: inherit;
+  .weather-divider {
+    width: 1px;
+    height: 0.9rem;
+    background: var(--surface-border);
+    flex-shrink: 0;
+  }
+
+  .weather-label {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(var(--gray-dark));
+  }
+
+  .weather-chevron {
+    color: rgb(var(--gray));
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+
+  .weather-widget.is-open .weather-chevron {
+    transform: rotate(180deg);
+  }
+
+  .weather-menu {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 100;
+    min-width: 230px;
+    max-width: calc(100vw - 2rem);
+    padding: 0.4rem;
+    border: 1px solid var(--surface-border);
+    border-radius: 14px;
+    background: var(--surface-bg);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.08),
+      0 14px 32px rgba(0, 0, 0, 0.12);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-4px) scale(0.98);
+    transform-origin: top left;
+    transition:
+      opacity 0.16s ease,
+      transform 0.16s ease,
+      visibility 0.16s ease;
+  }
+
+  :global(html[data-theme='dark']) .weather-menu {
+    background: var(--surface-card);
+    box-shadow:
+      0 6px 18px rgba(0, 0, 0, 0.55),
+      0 18px 40px rgba(0, 0, 0, 0.7);
+  }
+
+  .weather-widget.is-open .weather-menu {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  .weather-summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.65rem;
+    margin-bottom: 0.35rem;
+    border-radius: 10px;
+    background: var(--surface-card);
+    border: 1px solid var(--surface-border);
+  }
+
+  :global(html[data-theme='dark']) .weather-summary {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .weather-summary[hidden] {
+    display: none;
+  }
+
+  .weather-summary-icon {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+
+  .weather-summary-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .weather-summary-condition {
     font-size: 0.82rem;
-    max-width: 155px;
+    font-weight: 700;
+    color: rgb(var(--black));
+    line-height: 1.25;
+  }
+
+  .weather-summary-meta {
+    font-size: 0.74rem;
+    color: rgb(var(--gray));
+    line-height: 1.25;
+  }
+
+  .weather-group-label {
+    padding: 0.45rem 0.65rem 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: rgb(var(--gray));
+    border-top: 1px solid var(--surface-border);
+    margin-top: 0.3rem;
+  }
+
+  .weather-options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    max-height: 240px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .weather-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.65rem;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: rgb(var(--gray-dark));
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: left;
     cursor: pointer;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .weather-option:hover,
+  .weather-option:focus-visible {
+    background: var(--surface-card);
+    color: rgb(var(--black));
     outline: none;
   }
 
-  .weather-select option {
-    background: var(--surface-bg);
-    color: rgb(var(--black));
+  :global(html[data-theme='dark']) .weather-option:hover,
+  :global(html[data-theme='dark']) .weather-option:focus-visible {
+    background: rgba(255, 255, 255, 0.08);
   }
 
-  .weather-widget:focus-within {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+  .weather-option[aria-selected='true'] {
+    background: rgba(var(--gray-light), 0.75);
+    color: rgb(var(--black));
+    font-weight: 700;
+  }
+
+  :global(html[data-theme='dark']) .weather-option[aria-selected='true'] {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .weather-option-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+  }
+
+  .weather-option-icon {
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .weather-option-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .weather-check {
+    color: var(--accent);
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+
+  .weather-option[aria-selected='true'] .weather-check {
+    opacity: 1;
+  }
+
+  @media (max-width: 520px) {
+    .weather-label {
+      max-width: 95px;
+    }
+
+    .weather-menu {
+      min-width: 210px;
+    }
   }
 </style>

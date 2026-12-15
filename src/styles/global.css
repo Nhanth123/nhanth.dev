@@ -63,6 +63,9 @@ body {
 	font-family: 'Atkinson', sans-serif;
 	margin: 0;
 	padding: 0;
+	min-height: 100dvh;
+	display: flex;
+	flex-direction: column;
 	text-align: left;
 	background: linear-gradient(var(--gray-gradient)) no-repeat;
 	background-color: var(--surface-bg);
@@ -77,7 +80,7 @@ body {
 main {
 	width: 720px;
 	max-width: calc(100% - 2em);
-	margin: auto;
+	margin: 0 auto;
 	padding: 3em 1em;
 }
 h1,
