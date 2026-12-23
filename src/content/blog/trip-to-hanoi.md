@@ -44,8 +44,7 @@ Tiếp đó mình ghé **Văn Miếu – Quốc Tử Giám** — không gian c�
 Và thêm một khoảnh khắc thư thả khác bên bờ sông ở Hà Nội:
 
 <figure class="media-card">
-  <img
-    src="https://res.cloudinary.com/dwyjr7wio/image/upload/v1797925298/nhanth.dev/hanoi_bosong_iii2ru.jpg"
+  <img src="https://res.cloudinary.com/dwyjr7wio/image/upload/v1797995999/nhanth.dev/bosong_hotay_vyesso.jpg"
     alt="Khung cảnh bờ sông ở Hà Nội"
     loading="lazy"
   />
