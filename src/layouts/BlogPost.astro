@@ -5,10 +5,12 @@ import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import FormattedDate from '../components/FormattedDate.astro';
+import Comments from '../components/Comments.astro';
 
 type Props = CollectionEntry<'blog'>['data'];
 
-const { title, description, pubDate, updatedDate, heroImage, heroImageCaption } = Astro.props;
+const { title, description, pubDate, updatedDate, heroImage, heroImageCaption, comments_off } =
+	Astro.props;
 
 ---
 
@@ -123,6 +125,24 @@ const { title, description, pubDate, updatedDate, heroImage, heroImageCaption } 
 				margin-bottom: 0.5em;
 				color: rgb(var(--gray));
 			}
+			.date-meta {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 0.5rem;
+				flex-wrap: wrap;
+			}
+			.meta-separator {
+				opacity: 0.7;
+			}
+			.comments-jump-link {
+				color: inherit;
+				text-decoration: underline;
+				text-underline-offset: 2px;
+			}
+			.comments-jump-link:hover {
+				color: var(--accent);
+			}
 			.last-updated-on {
 				font-style: italic;
 			}
@@ -148,7 +168,17 @@ const { title, description, pubDate, updatedDate, heroImage, heroImageCaption } 
 				<div class="prose">
 					<div class="title">
 						<div class="date">
-							<FormattedDate date={pubDate} />
+							<div class="date-meta">
+								<FormattedDate date={pubDate} />
+								{
+									!comments_off && (
+										<>
+											<span class="meta-separator" aria-hidden="true">&middot;</span>
+											<a class="comments-jump-link" href="#comments">Comments</a>
+										</>
+									)
+								}
+							</div>
 							{
 								updatedDate && (
 									<div class="last-updated-on">
@@ -162,6 +192,7 @@ const { title, description, pubDate, updatedDate, heroImage, heroImageCaption } 
 					</div>
 					<slot />
 				</div>
+				{!comments_off && <Comments />}
 			</article>
 		</main>
 		<Footer />
