@@ -19,6 +19,7 @@ html[data-theme='light'] {
 	--surface-border: rgba(196, 178, 148, 0.45);
 	--header-bg: rgba(245, 239, 227, 0.82);
 	--header-fg: #333333;
+	--utterances-filter: sepia(0.15) brightness(0.99);
 	--box-shadow: 0 2px 6px rgba(var(--gray), 25%), 0 8px 24px rgba(var(--gray), 33%),
 		0 16px 32px rgba(var(--gray), 33%);
 }
@@ -36,6 +37,7 @@ html[data-theme='dark'] {
 	--surface-border: rgba(148, 163, 184, 0.18);
 	--header-bg: rgba(7, 11, 22, 0.78);
 	--header-fg: #ffffff;
+	--utterances-filter: brightness(1.15) saturate(0.85);
 	--box-shadow: 0 2px 6px rgba(0, 0, 0, 50%), 0 8px 24px rgba(0, 0, 0, 60%);
 }
 
