@@ -3,7 +3,7 @@
   "setupTasks": [
     {
       "name": "Install Dependencies",
-      "command": "npm install"
+      "command": "bun install"
     }
   ],
 
@@ -11,7 +11,7 @@
   "tasks": {
     "dev": {
       "name": "dev",
-      "command": "npm run dev",
+      "command": "bun run dev",
       "runAtStart": true,
       "preview": {
         "port": 4321
@@ -19,22 +19,22 @@
     },
     "start": {
       "name": "start",
-      "command": "npm run start",
+      "command": "bun run start",
       "runAtStart": false
     },
     "build": {
       "name": "build",
-      "command": "npm run build",
+      "command": "bun run build",
       "runAtStart": false
     },
     "preview": {
       "name": "preview",
-      "command": "npm run preview",
+      "command": "bun run preview",
       "runAtStart": false
     },
     "astro": {
       "name": "astro",
-      "command": "npm run astro",
+      "command": "bun run astro",
       "runAtStart": false
     }
   }
